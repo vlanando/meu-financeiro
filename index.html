@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071b49">
+<meta name="description" content="Organize suas receitas, despesas e saldo mensal.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meu Financeiro">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<title>Meu Financeiro</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#687386;--line:#e4e9f1;--blue:#2457d6;--blue2:#eaf0ff;--green:#13845b;--red:#c2414b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:linear-gradient(120deg,#172554,#2457d6);color:#fff;padding:25px 18px 30px}
+.wrap{max-width:1050px;margin:auto;padding:0 16px}header .wrap{padding:0 16px}
+h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#dbe6ff}
+main{padding:20px 0 45px}.topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:var(--blue2);color:#2147a8}button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.55;cursor:not-allowed}
+.month{width:auto;min-width:170px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 4px 14px #1b2b4b08}
+.metric-label{color:var(--muted);font-size:13px}.metric{font-size:23px;font-weight:750;margin-top:5px}.positive{color:var(--green)}.negative{color:var(--red)}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:15px}.panel h2{font-size:17px;margin:0 0 14px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}.field.full{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650}td.amount{text-align:right;white-space:nowrap;font-weight:650}
+.type-in{color:var(--green)}.type-out{color:var(--red)}.row-actions{display:flex;gap:5px}.row-actions button{padding:6px 8px;font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:24px 8px}
+.ai-note{font-size:13px;color:var(--muted);margin:-5px 0 12px}.chatlog{height:210px;overflow:auto;background:#f7f9fd;border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:10px}
+.msg{padding:9px 11px;border-radius:10px;margin:6px 0;max-width:95%;white-space:pre-wrap}.user{background:#e8efff;margin-left:auto}.assistant{background:#fff;border:1px solid var(--line)}
+.chatrow{display:flex;gap:8px}.chatrow input{flex:1}.foot{color:var(--muted);font-size:12px;margin-top:14px}
+.status{font-size:12px;color:var(--muted);margin-top:8px}.pill{display:inline-block;border-radius:30px;padding:3px 8px;background:#edf2ff;color:#2549a5;font-size:11px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.metric{font-size:21px}.topbar{align-items:stretch}.month{width:100%}table{font-size:12px}th,td{padding:8px 4px}.hide-mobile{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Meu Financeiro</h1><p>Receitas, despesas e saldo em um só lugar.</p></div></header>
+<main class="wrap">
+  <div class="topbar">
+    <div><strong>Visão do mês</strong><div class="status">Seus lançamentos ficam salvos neste navegador.</div></div>
+    <input class="month" id="month" type="month">
+  </div>
+  <section class="cards">
+    <div class="card"><div class="metric-label">Total de receitas</div><div class="metric positive" id="incomeTotal">R$ 0,00</div></div>
+    <div class="card"><div class="metric-label">Total de despesas</div><div class="metric negative" id="expenseTotal">R$ 0,00</div></div>
+    <div class="card"><div class="metric-label">Saldo restante</div><div class="metric" id="balanceTotal">R$ 0,00</div></div>
+  </section>
+  <div class="layout">
+    <section class="panel">
+      <h2 id="formTitle">Adicionar lançamento</h2>
+      <form id="entryForm">
+        <div class="formgrid">
+          <div class="field"><label for="kind">Tipo</label><select id="kind"><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div class="field"><label for="date">Data</label><input id="date" type="date" required></div>
+          <div class="field"><label for="category">Categoria</label><select id="category" required></select></div>
+          <div class="field"><label for="amount">Valor (R$)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required></div>
+          <div class="field full"><label for="description">Descrição (opcional)</label><input id="description" maxlength="90" placeholder="Ex.: mercado, salário, conta de luz"></div>
+        </div>
+        <div class="actions"><button id="saveBtn" type="submit">Salvar lançamento</button><button class="secondary" id="cancelEdit" type="button" hidden>Cancelar edição</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>Assistente financeiro</h2>
+      <p class="ai-note">Peça uma análise do mês ou ajuda para organizar seu orçamento. A conexão com a IA precisa de um pequeno servidor seguro.</p>
+      <div class="chatlog" id="chatlog"><div class="msg assistant">Olá! Posso analisar seus lançamentos e ajudar a organizar o orçamento. Para ativar a conversa com IA, configure o servidor seguro descrito no arquivo de instruções.</div></div>
+      <div class="chatrow"><input id="question" placeholder="Ex.: onde estou gastando mais?"><button id="askBtn" type="button">Enviar</button></div>
+      <div class="status" id="aiStatus">IA: servidor ainda não configurado.</div>
+    </section>
+  </div>
+  <section class="panel" style="margin-top:15px">
+    <div class="topbar"><h2 style="margin:0">Lançamentos do mês</h2><div class="actions" style="margin:0"><button class="secondary" id="exportChatGPTBtn" type="button">Exportar para ChatGPT</button><button class="secondary" id="exportBtn" type="button">Exportar CSV</button></div></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Data</th><th>Tipo</th><th>Categoria</th><th class="hide-mobile">Descrição</th><th style="text-align:right">Valor</th><th>Ações</th></tr></thead><tbody id="entries"></tbody></table></div>
+    <div id="empty" class="empty">Nenhum lançamento neste mês. Adicione sua primeira receita ou despesa.</div>
+  </section>
+  <p class="foot">Privacidade: os dados financeiros são armazenados localmente no navegador deste dispositivo. Exporte uma cópia CSV periodicamente. Limpar os dados do navegador pode apagar os lançamentos.</p>
+</main>
+<script>
+const KEY='meu-controle-financeiro-v1';
+const cats={receita:['Salário','Renda extra','Outros recebimentos'],despesa:['Moradia','Alimentação','Transporte','Contas','Saúde','Educação','Lazer','Compras','Dívidas e parcelas','Outros']};
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let data=JSON.parse(localStorage.getItem(KEY)||'[]'), editing=null;
+const now=new Date(), ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+$('month').value=ym;$('date').value=now.toISOString().slice(0,10);
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function fillCategories(selected){$('category').innerHTML=cats[$('kind').value].map(c=>`<option>${c}</option>`).join('');if(selected)$('category').value=selected}
+$('kind').addEventListener('change',()=>fillCategories());fillCategories();
+function current(){return data.filter(x=>x.date.slice(0,7)===$('month').value)}
+function render(){
+ const rows=current(), inc=rows.filter(x=>x.kind==='receita').reduce((s,x)=>s+x.amount,0),out=rows.filter(x=>x.kind==='despesa').reduce((s,x)=>s+x.amount,0),bal=inc-out;
+ $('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(out);$('balanceTotal').textContent=money(bal);
+ $('balanceTotal').className='metric '+(bal<0?'negative':'positive');
+ $('entries').innerHTML=rows.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${x.date.split('-').reverse().join('/')}</td><td class="${x.kind==='receita'?'type-in':'type-out'}">${x.kind==='receita'?'Receita':'Despesa'}</td><td>${esc(x.category)}</td><td class="hide-mobile">${esc(x.description||'')}</td><td class="amount">${money(x.amount)}</td><td><div class="row-actions"><button class="secondary" onclick="editEntry('${x.id}')">Editar</button><button class="danger" onclick="deleteEntry('${x.id}')">Excluir</button></div></td></tr>`).join('');
+ $('empty').hidden=rows.length>0;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('entryForm').addEventListener('submit',e=>{
+ e.preventDefault();const entry={id:editing||crypto.randomUUID(),kind:$('kind').value,date:$('date').value,category:$('category').value,amount:Number($('amount').value),description:$('description').value.trim()};
+ if(!entry.date||!Number.isFinite(entry.amount)||entry.amount<=0)return;
+ if(editing)data=data.map(x=>x.id===editing?entry:x);else data.push(entry);
+ resetForm();save();
+});
+function resetForm(){editing=null;$('entryForm').reset();$('date').value=now.toISOString().slice(0,10);$('formTitle').textContent='Adicionar lançamento';$('saveBtn').textContent='Salvar lançamento';$('cancelEdit').hidden=true;fillCategories()}
+window.editEntry=id=>{const x=data.find(a=>a.id===id);if(!x)return;editing=id;$('kind').value=x.kind;fillCategories(x.category);$('date').value=x.date;$('amount').value=x.amount;$('description').value=x.description;$('formTitle').textContent='Editar lançamento';$('saveBtn').textContent='Salvar alterações';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'})};
+window.deleteEntry=id=>{if(confirm('Excluir este lançamento?')){data=data.filter(x=>x.id!==id);if(editing===id)resetForm();save()}};
+$('cancelEdit').onclick=resetForm;$('month').onchange=render;
+
+function buildChatGPTExport(){
+ const rows=current().slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const income=rows.filter(x=>x.kind==='receita').reduce((s,x)=>s+x.amount,0);
+ const expenses=rows.filter(x=>x.kind==='despesa').reduce((s,x)=>s+x.amount,0);
+ const byCategory={};
+ rows.filter(x=>x.kind==='despesa').forEach(x=>{byCategory[x.category]=(byCategory[x.category]||0)+x.amount});
+ const categoryLines=Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`- ${name}: ${money(value)}`);
+ const transactionLines=rows.map(x=>`- ${x.date.split('-').reverse().join('/')} | ${x.kind==='receita'?'Receita':'Despesa'} | ${x.category} | ${x.description||'Sem descrição'} | ${money(x.amount)}`);
+ return [
+  'ANÁLISE DO MEU CONTROLE FINANCEIRO',
+  `Mês: ${$('month').value}`,
+  '',
+  'RESUMO',
+  `- Total de receitas: ${money(income)}`,
+  `- Total de despesas: ${money(expenses)}`,
+  `- Saldo do mês: ${money(income-expenses)}`,
+  '',
+  'DESPESAS POR CATEGORIA',
+  ...(categoryLines.length?categoryLines:['- Nenhuma despesa registrada.']),
+  '',
+  'LANÇAMENTOS',
+  ...(transactionLines.length?transactionLines:['- Nenhum lançamento registrado neste mês.']),
+  '',
+  'Com base nesses dados, analise meu orçamento de forma clara. Identifique os maiores gastos, padrões que merecem atenção e oportunidades realistas de organização. Não invente informações nem presuma despesas que não aparecem nos dados. Sugira próximos passos práticos.'
+ ].join('\n');
+}
+$('exportChatGPTBtn').onclick=async()=>{
+ const text=buildChatGPTExport();
+ try{
+  await navigator.clipboard.writeText(text);
+  alert('Resumo copiado! Agora abra o ChatGPT, cole a mensagem e envie para analisar suas finanças.');
+ }catch(err){
+  const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();
+  const copied=document.execCommand('copy');area.remove();
+  if(copied)alert('Resumo copiado! Abra o ChatGPT, cole a mensagem e envie.');
+  else{const blob=new Blob([text],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='analise-financeira-'+$('month').value+'.txt';a.click();URL.revokeObjectURL(a.href);alert('O resumo foi salvo em arquivo TXT. Anexe-o ou copie o conteúdo no ChatGPT.');}
+ }
+};
+
+$('exportBtn').onclick=()=>{const rows=current();const csv=[['Data','Tipo','Categoria','Descrição','Valor (R$)'],...rows.map(x=>[x.date,x.kind,x.category,x.description,x.amount.toFixed(2).replace('.',',')])].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='controle-financeiro-'+$('month').value+'.csv';a.click();URL.revokeObjectURL(a.href)};
+function addMsg(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;$('chatlog').appendChild(d);$('chatlog').scrollTop=$('chatlog').scrollHeight}
+$('askBtn').onclick=async()=>{
+ const q=$('question').value.trim();if(!q)return;
+ const endpoint='/api/chat';const rows=current();const summary={month:$('month').value,revenues:rows.filter(x=>x.kind==='receita'),expenses:rows.filter(x=>x.kind==='despesa'),totals:{income:rows.filter(x=>x.kind==='receita').reduce((s,x)=>s+x.amount,0),expenses:rows.filter(x=>x.kind==='despesa').reduce((s,x)=>s+x.amount,0)}};
+ addMsg(q,'user');$('question').value='';$('askBtn').disabled=true;$('aiStatus').textContent='Conectando ao assistente…';
+ try{const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,financial_context:summary})});if(!res.ok)throw new Error('Servidor indisponível ('+res.status+').');const body=await res.json();addMsg(body.reply||'Não recebi uma resposta válida.','assistant');$('aiStatus').textContent='IA conectada.'}
+ catch(err){addMsg('Ainda não consegui conectar à IA. O painel financeiro funciona normalmente, mas a conversa exige configurar um servidor seguro no endereço /api/chat. Não coloque sua chave da API neste HTML.','assistant');$('aiStatus').textContent='IA não conectada: configure o servidor seguro.'}
+ finally{$('askBtn').disabled=false}
+};
+$('question').addEventListener('keydown',e=>{if(e.key==='Enter')$('askBtn').click()});
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Não foi possível ativar o modo offline:', err)));
+}
+</script>
+</body>
+</html>
